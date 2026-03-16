@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0f1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MindFlow — Напоминания</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16162a;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --glass: rgba(255, 255, 255, 0.05);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-mesh {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-mesh::before {
+            content: '';
+            position: absolute;
+            width: 150%;
+            height: 150%;
+            top: -25%;
+            left: -25%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(236, 72, 153, 0.1) 0%, transparent 50%);
+            animation: meshMove 20s ease infinite;
+        }
+
+        @keyframes meshMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(120deg); }
+            66% { transform: translate(-20px, 20px) rotate(240deg); }
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--glass);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .icon-btn:hover, .icon-btn:active {
+            background: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+        /* Stats Card */
+        .stats-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-around;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* Add Reminder Form */
+        .add-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-field {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .input-field:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .input-field::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .datetime-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .add-btn {
+            width: 100%;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 16px;
+            padding: 16px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .add-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Reminders List */
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reminders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .reminder-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .reminder-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .reminder-card:hover::before {
+            opacity: 1;
+        }
+
+        .reminder-checkbox {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .reminder-checkbox.checked {
+            background: var(--accent-gradient);
+            border-color: transparent;
+        }
+
+        .reminder-checkbox.checked::after {
+            content: '✓';
+            color: white;
+            font-size: 14px;
+        }
+
+        .reminder-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .reminder-text {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .reminder-text.completed {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .reminder-time {
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .reminder-time.urgent {
+            color: var(--danger);
+        }
+
+        .reminder-time.soon {
+            color: var(--warning);
+        }
+
+        .delete-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border: none;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .reminder-card:hover .delete-btn,
+        .reminder-card:active .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:active {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Widget Preview */
+        .widget-section {
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .widget-preview {
+            background: linear-gradient(135deg, #1e1e2e 0%, #2d2d44 100%);
+            border-radius: 24px;
+            padding: 20px;
+            margin-top: 16px;
+            border: 2px dashed rgba(99, 102, 241, 0.3);
+            text-align: center;
+        }
+
+        .widget-hint {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        /* Install Prompt */
+        .install-prompt {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent-gradient);
+            padding: 16px 24px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+
+        .install-prompt.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 26, 0.9);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+            display: flex;
+            justify-content: space-around;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+
+        .nav-item.active {
+            color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .modal-text {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.primary {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+        .modal-btn.secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        /* Notification Permission */
+        .notification-banner {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .notification-banner:hover {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3) 0%, rgba(139, 92, 246, 0.3) 100%);
+        }
+
+        .notification-icon {
+            font-size: 24px;
+        }
+
+        .notification-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .notification-text strong {
+            display: block;
+            margin-bottom: 2px;
+            color: var(--text-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 380px) {
+            .datetime-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <div class="app-container">
+        <header class="header">
+            <h1 class="logo">MindFlow</h1>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="app.showWidgetInfo()" title="Виджет">📱</button>
+                <button class="icon-btn" onclick="app.exportData()" title="Экспорт">💾</button>
+            </div>
+        </header>
+
+        <div class="stats-card">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Всего</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="activeCount">0</div>
+                <div class="stat-label">Активные</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="todayCount">0</div>
+                <div class="stat-label">Сегодня</div>
+            </div>
+        </div>
+
+        <div id="notificationBanner" class="notification-banner" onclick="app.requestNotificationPermission()" style="display: none;">
+            <span class="notification-icon">🔔</span>
+            <div class="notification-text">
+                <strong>Включить уведомления</strong>
+                <span style="color: var(--text-secondary);">Получать напоминания вовремя</span>
+            </div>
+        </div>
+
+        <div class="add-card">
+            <div class="input-group">
+                <input type="text" class="input-field" id="reminderText" placeholder="Что нужно сделать?" maxlength="100">
+            </div>
+            <div class="input-group datetime-row">
+                <input type="date" class="input-field" id="reminderDate">
+                <input type="time" class="input-field" id="reminderTime">
+            </div>
+            <button class="add-btn" onclick="app.addReminder()">
+                <span>➕</span>
+                <span>Создать напоминание</span>
+            </button>
+        </div>
+
+        <div class="section-title">
+            <span>📋</span>
+            <span>Мои напоминания</span>
+        </div>
+
+        <div id="remindersList" class="reminders-list">
+            <!-- Reminders will be inserted here -->
+        </div>
+
+        <div class="widget-section">
+            <div class="section-title">
+                <span>🎯</span>
+                <span>Виджет на главный экран</span>
+            </div>
+            <div class="widget-preview">
+                <div style="font-size: 48px; margin-bottom: 8px;">📱</div>
+                <div style="font-weight: 600; margin-bottom: 4px;">Быстрый доступ</div>
+                <div class="widget-hint">
+                    iOS: Safari → Поделиться → «На экран Домой»<br>
+                    Android: Chrome → Меню → «Установить приложение»
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="install-prompt" id="installPrompt">
+        <span>📲</span>
+        <span>Установить приложение</span>
+        <button onclick="app.installApp()" style="background: white; color: var(--accent-primary); border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">Установить</button>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="app.showTab('all'); return false;">
+            <span class="nav-icon">📋</span>
+            <span>Все</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showTab('today'); return false;">
+            <span class="nav-icon">📅</span>
+            <span>Сегодня</span>
+        </a>
+        <a href="#" class="nav-item" onclick="app.showTab('upcoming'); return false;">
+            <span class="nav-icon">⏰</span>
+            <span>Предстоящие</span>
+        </a>
+    </nav>
+
+    <div class="modal-overlay" id="widgetModal" onclick="app.closeModal(event)">
+        <div class="modal-content">
+            <h3 class="modal-title">📱 Установка виджета</h3>
+            <p class="modal-text">
+                <strong>iPhone/iPad:</strong><br>
+                1. Откройте в Safari<br>
+                2. Нажмите «Поделиться» (квадрат со стрелкой)<br>
+                3. Выберите «На экран Домой»<br><br>
+                <strong>Android:</strong><br>
+                1. Откройте в Chrome<br>
+                2. Нажмите меню (три точки)<br>
+                3. Выберите «Установить приложение» или «Добавить на главный экран»
+            </p>
+            <div class="modal-actions">
+                <button class="modal-btn primary" onclick="document.getElementById('widgetModal').classList.remove('show')">Понятно</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ReminderApp {
+            constructor() {
+                this.reminders = [];
+                this.currentFilter = 'all';
+                this.deferredPrompt = null;
+                this.init();
+            }
+
+            init() {
+                this.loadReminders();
+                this.setupEventListeners();
+                this.setupInstallPrompt();
+                this.checkNotificationPermission();
+                this.setDefaultDateTime();
+                this.render();
+                this.startNotificationChecker();
+                
+                // Check for overdue reminders every minute
+                setInterval(() => this.checkNotifications(), 60000);
+            }
+
+            setupEventListeners() {
+                // Enter key to add reminder
+                document.getElementById('reminderText').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addReminder();
+                });
+
+                // Service Worker for PWA
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
+                        self.addEventListener('push', event => {
+                            const data = event.data.json();
+                            self.registration.showNotification(data.title, {
+                                body: data.body,
+                                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⏰</text></svg>',
+                                badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⏰</text></svg>',
+                                tag: data.tag,
+                                requireInteraction: true,
+                                actions: [
+                                    { action: 'done', title: '✓ Выполнено' },
+                                    { action: 'delay', title: '⏳ Отложить' }
+                                ]
+                            });
+                        });
+
+                        self.addEventListener('notificationclick', event => {
+                            event.notification.close();
+                            if (event.action === 'done') {
+                                // Mark as done logic would go here
+                            }
+                            clients.openWindow('/');
+                        });
+                    `)).catch(() => {});
+                }
+            }
+
+            setupInstallPrompt() {
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    this.deferredPrompt = e;
+                    setTimeout(() => {
+                        document.getElementById('installPrompt').classList.add('show');
+                    }, 2000);
+                });
+
+                window.addEventListener('appinstalled', () => {
+                    document.getElementById('installPrompt').classList.remove('show');
+                    this.deferredPrompt = null;
+                });
+            }
+
+            async installApp() {
+                if (!this.deferredPrompt) {
+                    this.showWidgetInfo();
+                    return;
+                }
+                this.deferredPrompt.prompt();
+                const { outcome } = await this.deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    this.deferredPrompt = null;
+                }
+            }
+
+            setDefaultDateTime() {
+                const now = new Date();
+                const tomorrow = new Date(now);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                
+                document.getElementById('reminderDate').value = tomorrow.toISOString().split('T')[0];
+                document.getElementById('reminderTime').value = '09:00';
+            }
+
+            loadReminders() {
+                const saved = localStorage.getItem('mindflow_reminders');
+                if (saved) {
+                    this.reminders = JSON.parse(saved);
+                }
+            }
+
+            saveReminders() {
+                localStorage.setItem('mindflow_reminders', JSON.stringify(this.reminders));
+            }
+
+            addReminder() {
+                const text = document.getElementById('reminderText').value.trim();
+                const date = document.getElementById('reminderDate').value;
+                const time = document.getElementById('reminderTime').value;
+
+                if (!text) {
+                    this.shakeElement(document.getElementById('reminderText'));
+                    return;
+                }
+
+                if (!date || !time) {
+                    alert('Пожалуйста, выберите дату и время');
+                    return;
+                }
+
+                const reminder = {
+                    id: Date.now(),
+                    text: text,
+                    datetime: new Date(`${date}T${time}`).toISOString(),
+                    completed: false,
+                    notified: false
+                };
+
+                this.reminders.push(reminder);
+                this.saveReminders();
+                this.render();
+                
+                // Clear input
+                document.getElementById('reminderText').value = '';
+                this.setDefaultDateTime();
+                
+                // Schedule notification
+                this.scheduleNotification(reminder);
+            }
+
+            toggleComplete(id) {
+                const reminder = this.reminders.find(r => r.id === id);
+                if (reminder) {
+                    reminder.completed = !reminder.completed;
+                    this.saveReminders();
+                    this.render();
+                }
+            }
+
+            deleteReminder(id) {
+                if (confirm('Удалить это напоминание?')) {
+                    this.reminders = this.reminders.filter(r => r.id !== id);
+                    this.saveReminders();
+                    this.render();
+                }
+            }
+
+            getFilteredReminders() {
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+                switch (this.currentFilter) {
+                    case 'today':
+                        return this.reminders.filter(r => {
+                            const rDate = new Date(r.datetime);
+                            return rDate >= today && rDate < new Date(today.getTime() + 86400000);
+                        });
+                    case 'upcoming':
+                        return this.reminders.filter(r => {
+                            const rDate = new Date(r.datetime);
+                            return rDate > now && !r.completed;
+                        }).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+                    default:
+                        return this.reminders.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+                }
+            }
+
+            render() {
+                const list = document.getElementById('remindersList');
+                const filtered = this.getFilteredReminders();
+
+                // Update stats
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                
+                document.getElementById('totalCount').textContent = this.reminders.length;
+                document.getElementById('activeCount').textContent = this.reminders.filter(r => !r.completed).length;
+                document.getElementById('todayCount').textContent = this.reminders.filter(r => {
+                    const rDate = new Date(r.datetime);
+                    return rDate >= today && rDate < new Date(today.getTime() + 86400000);
+                }).length;
+
+                if (filtered.length === 0) {
+                    list.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📝</div>
+                            <div>Нет напоминаний</div>
+                            <div style="font-size: 14px; margin-top: 8px;">Создайте первое напоминание выше</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                list.innerHTML = filtered.map(reminder => {
+                    const date = new Date(reminder.datetime);
+                    const now = new Date();
+                    const diff = date - now;
+                    const isOverdue = diff < 0 && !reminder.completed;
+                    const isToday = diff > 0 && diff < 86400000;
+                    const isSoon = diff > 0 && diff < 3600000; // Less than 1 hour
+
+                    let timeClass = '';
+                    let timeIcon = '📅';
+                    
+                    if (isOverdue) {
+                        timeClass = 'urgent';
+                        timeIcon = '⚠️';
+                    } else if (isSoon) {
+                        timeClass = 'soon';
+                        timeIcon = '⏰';
+                    } else if (isToday) {
+                        timeIcon = '📍';
+                    }
+
+                    const dateStr = date.toLocaleDateString('ru-RU', { 
+                        day: 'numeric', 
+                        month: 'short',
+                        year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
+                    });
+                    const timeStr = date.toLocaleTimeString('ru-RU', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+
+                    return `
+                        <div class="reminder-card" style="${reminder.completed ? 'opacity: 0.6;' : ''}">
+                            <div class="reminder-checkbox ${reminder.completed ? 'checked' : ''}" 
+                                 onclick="app.toggleComplete(${reminder.id})"></div>
+                            <div class="reminder-content">
+                                <div class="reminder-text ${reminder.completed ? 'completed' : ''}">${this.escapeHtml(reminder.text)}</div>
+                                <div class="reminder-time ${timeClass}">
+                                    <span>${timeIcon}</span>
+                                    <span>${dateStr} в ${timeStr}</span>
+                                    ${isOverdue ? '<span style="margin-left: 8px; font-weight: 600;">(Просрочено)</span>' : ''}
+                                </div>
+                            </div>
+                            <button class="delete-btn" onclick="app.deleteReminder(${reminder.id})">🗑</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            showTab(filter) {
+                this.currentFilter = filter;
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                event.target.closest('.nav-item').classList.add('active');
+                this.render();
+            }
+
+            shakeElement(element) {
+                element.style.animation = 'shake 0.5s';
+                setTimeout(() => element.style.animation = '', 500);
+            }
+
+            checkNotificationPermission() {
+                if (!('Notification' in window)) return;
+                
+                if (Notification.permission === 'default') {
+                    document.getElementById('notificationBanner').style.display = 'flex';
+                } else {
+                    document.getElementById('notificationBanner').style.display = 'none';
+                }
+            }
+
+            async requestNotificationPermission() {
+                if (!('Notification' in window)) {
+                    alert('Ваш браузер не поддерживает уведомления');
+                    return;
+                }
+
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    document.getElementById('notificationBanner').style.display = 'none';
+                    new Notification('MindFlow', {
+                        body: 'Уведомления включены! Вы будете получать напоминания вовремя.',
+                        icon: '⏰'
+                    });
+                }
+            }
+
+            scheduleNotification(reminder) {
+                if (!('Notification' in window) || Notification.permission !== 'granted') return;
+                
+                const reminderTime = new Date(reminder.datetime).getTime();
+                const now = Date.now();
+                const delay = reminderTime - now;
+
+                if (delay > 0 && delay < 86400000 * 7) { // Only schedule if within 7 days
+                    setTimeout(() => {
+                        if (!reminder.completed) {
+                            new Notification('⏰ Напоминание', {
+                                body: reminder.text,
+                                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">⏰</text></svg>',
+                                tag: `reminder-${reminder.id}`,
+                                requireInteraction: true,
+                                actions: [
+                                    { action: 'done', title: '✓ Выполнено' },
+                                    { action: 'delay', title: '⏳ +10 мин' }
+                                ]
+                            });
+                            
+                            // Mark as notified
+                            reminder.notified = true;
+                            this.saveReminders();
+                        }
+                    }, delay);
+                }
+            }
+
+            checkNotifications() {
+                const now = new Date();
+                this.reminders.forEach(reminder => {
+                    if (!reminder.completed && !reminder.notified) {
+                        const reminderTime = new Date(reminder.datetime);
+                        if (reminderTime <= now) {
+                            this.scheduleNotification(reminder);
+                        }
+                    }
+                });
+            }
+
+            startNotificationChecker() {
+                // Check every minute for notifications that need to be sent
+                setInterval(() => this.checkNotifications(), 60000);
+                
+                // Also check when tab becomes visible
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) this.checkNotifications();
+                });
+            }
+
+            showWidgetInfo() {
+                document.getElementById('widgetModal').classList.add('show');
+            }
+
+            closeModal(event) {
+                if (event.target === event.currentTarget) {
+                    event.target.classList.remove('show');
+                }
+            }
+
+            exportData() {
+                const data = JSON.stringify(this.reminders, null, 2);
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mindflow_backup_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // Add shake animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize app
+        const app = new ReminderApp();
+    </script>
+</body>
+</html>
